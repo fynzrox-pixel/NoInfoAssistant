@@ -11,7 +11,7 @@ import com.noinfoteam.noinfoassistant.data.local.NoInfoDatabase
 import com.noinfoteam.noinfoassistant.data.local.getBaseUrl
 import com.noinfoteam.noinfoassistant.data.local.saveBaseUrl
 import com.google.gson.GsonBuilder
-import com.squareup.okhttp3.OkHttpClient
+import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import retrofit2.Retrofit
@@ -54,7 +54,7 @@ class NoInfoRepository(context: Context) {
     }
 
     suspend fun sendMessage(conversationId: String, content: String): ChatResponseDto? = runBlocking {
-        val conversation = getConversation(conversationId) ?: return null
+        val conversation = getConversation(conversationId) ?: return@runBlocking null
         val response = api.sendMessage(
             id = conversationId,
             body = ChatRequest(

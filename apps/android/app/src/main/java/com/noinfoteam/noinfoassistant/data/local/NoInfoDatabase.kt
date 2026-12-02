@@ -3,6 +3,7 @@ package com.noinfoteam.noinfoassistant.data.local
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Room
 
 @Entity(tableName = "chat_messages")
 data class ChatMessageEntity(
