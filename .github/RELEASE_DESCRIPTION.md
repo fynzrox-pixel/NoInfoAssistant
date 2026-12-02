@@ -12,7 +12,7 @@ No fake AI responses, fabricated sources or placeholder assets are included. Eve
 | Platform | Artifact |
 |---|---|
 | Windows 10 / 11 | Installer (`Setup`) and portable executable |
-| Android | APK (direct install) and AAB (Google Play upload) |
+| Android | APK (direct install after signing) and AAB (Google Play upload after signing) |
 | Web | Self-hosted (`apps/server` + `apps/web/dist`) |
 
 ### What's new in 1.0.0
@@ -41,13 +41,19 @@ Binary files are attached only when the release workflow builds them successfull
 
 **Windows**
 1. Download `NoInfoAssistant-Setup-1.0.0.exe` and run it, or use the portable `NoInfoAssistant-Portable-1.0.0.exe` without installing.
-2. The desktop app is a shell that connects to the NoInfoAssistant backend at `http://127.0.0.1:3001`. Start the server first (see the repository README), or set `NOINFO_DESKTOP_URL` to your deployed instance.
+2. The desktop app is an Electron shell that loads the NoInfoAssistant web UI from `http://127.0.0.1:3001` (override with `NOINFO_DESKTOP_URL`). Start the backend first (see the repository README), then launch the app.
+3. Windows SmartScreen may warn because the executable is not code-signed.
 
 **Android**
 1. Download `NoInfoAssistant-1.0.0.apk`.
-2. Allow installation from your browser/file manager when prompted, then install.
-3. In the app, point the server URL to your NoInfoAssistant backend (default `http://127.0.0.1:3001/api/`).
-4. The `.aab` is intended for upload to Google Play, not for direct installation.
+2. **This artifact is unsigned** (no Android signing secrets are configured in CI), so Android will reject it as-is. Sign it with your own keystore before installing:
+   ```bash
+   keytool -genkeypair -v -keystore release.jks -alias noinfo -keyalg RSA -keysize 2048 -validity 10000
+   apksigner sign --ks release.jks --ks-key-alias noinfo --out NoInfoAssistant-1.0.0-signed.apk NoInfoAssistant-1.0.0.apk
+   adb install NoInfoAssistant-1.0.0-signed.apk
+   ```
+   Alternatively, configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets and re-run the release workflow to produce signed artifacts.
+3. The `.aab` must also be signed with an upload key before it can be uploaded to Google Play.
 
 **Web (self-hosted)**
 ```bash
@@ -69,7 +75,8 @@ Get-FileHash <file> -Algorithm SHA256   # Windows PowerShell
 
 ### Known limitations
 
-- **Android APK/AAB are unsigned.** No signing secrets are configured for this CI build, so the artifacts are release-optimized but not signed with a distribution key. For Google Play or production distribution, sign them with your own keystore (`apksigner` / `jarsigner`), or configure `ANDROID_KEYSTORE_*` secrets and rebuild.
+- **Android APK/AAB are unsigned.** No signing secrets are configured for this CI build, so the artifacts are release-optimized but not signed with a distribution key. They cannot be installed/uploaded until signed (see above). For production distribution, sign them with your own keystore or configure Android signing secrets and rebuild.
+- **The Android client is an early native client.** It builds and runs, but version 1.0.0 does not yet include the account/login flow, so it cannot call the authenticated backend without a token/proxy. The web UI — also hosted by the Windows desktop shell — is the fully featured client.
 - **Windows executables are not code-signed.** Windows SmartScreen may show an "Unknown publisher" warning.
 - **The desktop app requires a reachable backend.** It is a native shell around the web UI and does not embed the server.
 - **Web deployment is self-hosted.** There is no hosted SaaS instance in this release.
