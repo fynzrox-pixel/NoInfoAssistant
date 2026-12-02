@@ -62,8 +62,8 @@ jobs:
         run: |
           $releaseDir = Join-Path $PWD 'apps/desktop/release'
           if (-not (Test-Path $releaseDir)) { throw "electron-builder output directory not found: $releaseDir" }
-          $setup = Get-ChildItem -Path $releaseDir -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*Setup*' } | Select-Object -First 1
-          $portable = Get-ChildItem -Path $releaseDir -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*Setup*' } | Select-Object -First 1
+          $setup = Get-ChildItem -Path $releaseDir -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*Setup*' } | Select-Object -First 1
+          $portable = Get-ChildItem -Path $releaseDir -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*Setup*' } | Select-Object -First 1
           if (-not $setup -or $setup.Length -eq 0) { throw "Windows installer build produced no valid EXE" }
           if (-not $portable -or $portable.Length -eq 0) { throw "Windows portable build produced no valid EXE" }
           Copy-Item $setup.FullName 'NoInfoAssistant-Setup-1.0.0.exe'

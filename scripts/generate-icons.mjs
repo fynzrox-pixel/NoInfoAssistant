@@ -40,7 +40,9 @@ async function main() {
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2);
   header.writeUInt16LE(images.length, 4);
+  // ICO layout: ICONDIR header, then ALL ICONDIRENTRY records, then ALL image payloads.
   const entries = [];
+  const payloads = [];
   let offset = 6 + 16 * images.length;
   for (const { size, buffer } of images) {
     const entry = Buffer.alloc(16);
@@ -52,10 +54,11 @@ async function main() {
     entry.writeUInt16LE(32, 6);
     entry.writeUInt32LE(buffer.length, 8);
     entry.writeUInt32LE(offset, 12);
-    entries.push(entry, buffer);
+    entries.push(entry);
+    payloads.push(buffer);
     offset += buffer.length;
   }
-  const out = Buffer.concat([header, ...entries]);
+  const out = Buffer.concat([header, ...entries, ...payloads]);
   fs.writeFileSync(path.join(OUT_DIR, 'icon.ico'), out);
   console.log(`Icons generated in ${OUT_DIR}: png + ico (${images.length} sizes)`);
 }

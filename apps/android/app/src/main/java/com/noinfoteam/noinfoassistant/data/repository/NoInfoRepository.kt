@@ -15,7 +15,7 @@ import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverter
+import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.Response
 import java.util.concurrent.TimeUnit
 

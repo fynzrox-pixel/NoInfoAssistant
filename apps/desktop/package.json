@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "NoInfoAssistant desktop shell (Electron) — Your Intelligence. Your Assistant. Your World.",
+  "author": "NoInfoTeam",
   "main": "electron/main.cjs",
   "scripts": {
     "build": "electron-builder --publish never --win nsis portable",
@@ -16,7 +17,6 @@
   "build": {
     "appId": "com.noinfoteam.noinfoassistant",
     "productName": "NoInfoAssistant",
-    "version": "1.0.0",
     "files": [
       "electron/**/*",
       "assets/**/*",
