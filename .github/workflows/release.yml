@@ -1,0 +1,212 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (for example 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  verify:
+    name: Typecheck, tests and web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npm run db:generate
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Unit and integration tests
+        run: npm test
+      - name: Production web and server build
+        run: npm run build
+      - name: Verify build outputs
+        run: |
+          test -f apps/web/dist/index.html
+          test -f apps/server/dist/index.js
+          echo "Build outputs verified"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          if-no-files-found: error
+
+  windows-installer:
+    name: Windows installer (EXE)
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify desktop project exists
+        run: |
+          if (-not (Test-Path apps/desktop/src-tauri/tauri.conf.json)) {
+            throw "Desktop (Tauri) project is missing: apps/desktop/src-tauri. No placeholder installer will be produced."
+          }
+      - name: Build Windows installer
+        run: npm run build:desktop:installer
+      - name: Verify installer
+        run: |
+          $f = Get-ChildItem -Recurse -Filter "NoInfoAssistant-Setup-*.exe" | Select-Object -First 1
+          if (-not $f -or $f.Length -eq 0) { throw "Installer build produced no valid EXE" }
+          Copy-Item $f.FullName "NoInfoAssistant-Setup-1.0.0.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: NoInfoAssistant-Setup-1.0.0.exe
+          if-no-files-found: error
+
+  windows-portable:
+    name: Windows portable (EXE)
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify desktop project exists
+        run: |
+          if (-not (Test-Path apps/desktop/src-tauri/tauri.conf.json)) {
+            throw "Desktop (Tauri) project is missing. No placeholder portable EXE will be produced."
+          }
+      - name: Build Windows portable executable
+        run: npm run build:desktop:portable
+      - name: Verify portable EXE
+        run: |
+          $f = Get-ChildItem -Recurse -Filter "NoInfoAssistant-Portable-*.exe" | Select-Object -First 1
+          if (-not $f -or $f.Length -eq 0) { throw "Portable build produced no valid EXE" }
+          Copy-Item $f.FullName "NoInfoAssistant-Portable-1.0.0.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: NoInfoAssistant-Portable-1.0.0.exe
+          if-no-files-found: error
+
+  android-apk:
+    name: Android APK
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify Android project exists
+        run: test -f apps/android/gradlew || { echo "Android project is missing. No placeholder APK will be produced."; exit 1; }
+      - name: Build release APK
+        working-directory: apps/android
+        run: chmod +x gradlew && ./gradlew assembleRelease
+      - name: Verify APK
+        run: |
+          F=$(find apps/android -name '*.apk' -size +0c | head -n 1)
+          test -n "$F" || { echo "APK build produced no valid file"; exit 1; }
+          cp "$F" NoInfoAssistant-1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: NoInfoAssistant-1.0.0.apk
+          if-no-files-found: error
+
+  android-aab:
+    name: Android App Bundle (Google Play)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify Android project exists
+        run: test -f apps/android/gradlew || { echo "Android project is missing. No placeholder AAB will be produced."; exit 1; }
+      - name: Build release App Bundle
+        working-directory: apps/android
+        run: chmod +x gradlew && ./gradlew bundleRelease
+      - name: Verify AAB
+        run: |
+          F=$(find apps/android -name '*.aab' -size +0c | head -n 1)
+          test -n "$F" || { echo "AAB build produced no valid file"; exit 1; }
+          cp "$F" NoInfoAssistant-1.0.0.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: NoInfoAssistant-1.0.0.aab
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, windows-installer, windows-portable, android-apk, android-aab]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify every required artifact
+        run: |
+          for f in NoInfoAssistant-Setup-1.0.0.exe NoInfoAssistant-Portable-1.0.0.exe NoInfoAssistant-1.0.0.apk NoInfoAssistant-1.0.0.aab; do
+            test -s "release-assets/$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
+          echo "All release artifacts verified"
+      - name: Generate SHA-256 checksums
+        run: node scripts/generate-checksums.mjs release-assets/checksums.txt
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: NoInfoAssistant 1.0.0 — First Official Release
+          body_path: .github/RELEASE_DESCRIPTION.md
+          prerelease: false
+          draft: false
+          files: |
+            release-assets/NoInfoAssistant-Setup-1.0.0.exe
+            release-assets/NoInfoAssistant-Portable-1.0.0.exe
+            release-assets/NoInfoAssistant-1.0.0.apk
+            release-assets/NoInfoAssistant-1.0.0.aab
+            release-assets/checksums.txt
+            CHANGELOG.md
+            README-RELEASE.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

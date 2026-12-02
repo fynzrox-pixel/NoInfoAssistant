@@ -1,0 +1,37 @@
+{
+  "name": "noinfoassistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NoInfoAssistant — Your Intelligence. Your Assistant. Your World.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w @noinfo/server",
+    "dev:web": "npm run dev -w @noinfo/web",
+    "build": "npm run build -w @noinfo/server && npm run build -w @noinfo/web",
+    "build:server": "npm run build -w @noinfo/server",
+    "build:web": "npm run build -w @noinfo/web",
+    "test": "npm run test -w @noinfo/server && npm run test -w @noinfo/web",
+    "test:server": "npm run test -w @noinfo/server",
+    "test:web": "npm run test -w @noinfo/web",
+    "db:push": "npm run db:push -w @noinfo/server",
+    "db:generate": "npm run db:generate -w @noinfo/server",
+    "typecheck": "npm run typecheck -w @noinfo/server && npm run typecheck -w @noinfo/web",
+    "start": "npm run start -w @noinfo/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true
+  }
+}

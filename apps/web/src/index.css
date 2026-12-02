@@ -1,0 +1,110 @@
+@import 'highlight.js/styles/github-dark.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --bg: #07070D;
+  --surface: #0D0D18;
+  --card: #121222;
+  --purple: #8B5CF6;
+  --blue: #3B82F6;
+  --accent: #A78BFA;
+  --muted: #9292A8;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #fff;
+  font-family: Inter, Manrope, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+::selection { background: rgba(139, 92, 246, 0.4); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #262640; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a60; }
+
+@layer components {
+  .glass {
+    @apply bg-card/70 backdrop-blur-xl border border-white/[0.06];
+  }
+  .card {
+    @apply rounded-2xl bg-card/70 backdrop-blur-xl border border-white/[0.07] transition-all duration-300;
+  }
+  .card-hover {
+    @apply hover:border-purple/40 hover:shadow-glow hover:-translate-y-0.5;
+  }
+  .btn-primary {
+    @apply rounded-xl bg-gradient-to-r from-purple to-blue px-5 py-2.5 font-semibold text-white shadow-glow transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:shadow-none;
+  }
+  .btn-ghost {
+    @apply rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-sm text-muted transition-all hover:border-purple/40 hover:text-white hover:bg-white/[0.06];
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-muted/60 outline-none transition focus:border-purple/60 focus:ring-2 focus:ring-purple/20;
+  }
+  .label {
+    @apply mb-2 block text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+  .gradient-text {
+    @apply bg-gradient-to-r from-accent via-purple to-blue bg-clip-text text-transparent;
+  }
+  .section-title {
+    @apply text-2xl font-bold tracking-tight;
+  }
+}
+
+.grid-bg {
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.13), transparent 38%),
+    radial-gradient(circle at 85% 70%, rgba(59, 130, 246, 0.11), transparent 40%),
+    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+}
+
+.loading-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(139,92,246,0.18) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Markdown content */
+.markdown { line-height: 1.75; font-size: 0.94rem; word-break: break-word; }
+.markdown > * + * { margin-top: 0.85rem; }
+.markdown h1, .markdown h2, .markdown h3 { font-weight: 700; letter-spacing: -0.02em; margin-top: 1.4rem; }
+.markdown h1 { font-size: 1.4rem; }
+.markdown h2 { font-size: 1.2rem; }
+.markdown h3 { font-size: 1.05rem; }
+.markdown ul, .markdown ol { padding-left: 1.4rem; }
+.markdown ul { list-style: disc; }
+.markdown ol { list-style: decimal; }
+.markdown li + li { margin-top: 0.3rem; }
+.markdown a { color: #A78BFA; text-decoration: underline; text-underline-offset: 3px; }
+.markdown blockquote { border-left: 3px solid #8B5CF6; padding-left: 1rem; color: var(--muted); }
+.markdown table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.markdown th, .markdown td { border: 1px solid rgba(255,255,255,0.09); padding: 8px 10px; text-align: left; }
+.markdown th { background: rgba(139,92,246,0.12); }
+.markdown pre {
+  background: #0a0a14 !important;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  padding: 1rem;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+.markdown code { font-family: 'JetBrains Mono', monospace; }
+.markdown :not(pre) > code {
+  background: rgba(139,92,246,0.14); color: #c4b5fd; padding: 2px 6px; border-radius: 5px; font-size: 0.85em;
+}
+
+@media (max-width: 768px) {
+  body { overflow: auto; }
+}
