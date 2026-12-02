@@ -18,6 +18,7 @@
     "appId": "com.noinfoteam.noinfoassistant",
     "productName": "NoInfoAssistant",
     "electronVersion": "35.7.5",
+    "npmRebuild": false,
     "files": [
       "electron/**/*",
       "assets/**/*",
