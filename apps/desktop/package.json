@@ -17,7 +17,6 @@
     "appId": "com.noinfoteam.noinfoassistant",
     "productName": "NoInfoAssistant",
     "version": "1.0.0",
-    "description": "Your Intelligence. Your Assistant. Your World.",
     "files": [
       "electron/**/*",
       "assets/**/*",
