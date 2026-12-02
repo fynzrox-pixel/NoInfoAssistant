@@ -82,10 +82,17 @@ npm test
 - Legacy `.doc` (бінарний формат) не парсується; підтримуються DOCX, XLSX/XLS, PDF, CSV, TXT, JSON, XML, MD, ZIP (список файлів).
 - Реальні платежі, Google OAuth, пошук і генерація зображень вимагають зовнішніх ключів.
 - Для продакшену потрібні PostgreSQL, S3, SMTP, CSRF-токен для cookie-сесій.
-- Desktop/Android — архітектурно підготовлені (загальний REST API), фіктивних збірок не створено.
+- Desktop/Android — Electron shell (`apps/desktop`: tray, splash screen, window controls, single instance, production API via `NOINFO_API_URL`/`NOINFO_DESKTOP_URL`, real generated icons) + нативний Android-проєкт (`apps/android`: Kotlin, Jetpack Compose, Material 3, MVVM, Retrofit, Room, DataStore) підключені до того ж REST API. Реальні бінарні артефакти (NSIS + portable EXE, APK + AAB) генеруються лише успішним GitHub Actions workflow (`.github/workflows/release.yml`); локально без toolchains (Rust/Tauri, JDK/Android SDK, Electron) вони не створюються, фіктивних файлів не існує.
 
 ## 14. Результати тестів
 `Test Files 3 passed (3) | Tests 32 passed (32)` — server; `Test Files 1 passed | Tests 2 passed` — web; `typecheck` — 0 помилок; `build` — success; E2E браузер — success, 0 console errors.
+
+## 15. Фінальний статус релізу v1.0.0
+- Git tag: `v1.0.0` → commit `e552fc3b125661e5cc40bfa7ba70f1789b898e12` (`Add Electron desktop shell, native Android client and Electron release pipeline`).
+- GitHub Release: **не створено** (блокери: відсутність GitHub remote/token, відсутність GitHub CLI).
+- Windows: Electron-проєкт готовий (`apps/desktop`), CI-джоба `windows-desktop` готова до збірки NSIS + portable EXE.
+- Android: Gradle-проєкт готовий (`apps/android`), CI-джоби `android-apk` / `android-aab` готові до збірки.
+- Реальні артефакти, SHA-256 checksums, публікація релізу — після успішного запуску `.github/workflows/release.yml` на тег `v1.0.0`.
 
 ### Статус функцій
 **Повністю працюють:** авторизація/сесії/ролі, чат зі стрімінгом (після підключення моделі), Markdown/код, історія/експорт, пам'ять, файли з текстом, 12 інструментів, агенти, проєкти, плани/ліміти, сповіщення, налаштування, профіль, адмін-панель, голос через браузер, адаптивний UI.
