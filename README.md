@@ -160,8 +160,8 @@ npm test               # Vitest: unit + API integration
 
 Frontend-artifact: `apps/web/dist`. Backend: `apps/server/dist`.
 
-### Desktop / Mobile (підготовка архітектури)
-Web-версія — основна. Для Windows можна використати Tauri/Electron, вказуючи як URL `http://localhost:3001` або запускаючи API локально. Для Android — окремий клієнт, що споживає той самий REST API. Фіктивних збірок не створено.
+### Desktop / Mobile (Electron + Android)
+Web-версія — основна. Для Windows додано повноцінний Electron-скрипт (`apps/desktop`): tray, splash screen, window controls, production API (`NOINFO_API_URL` / `NOINFO_DESKTOP_URL`, за замовчуванням `http://127.0.0.1:3001`). Бінарні артефакти (NSIS installer + portable EXE) збираються через `electron-builder` у CI (`npm run build:desktop` / `npm run build:desktop:installer` / `npm run build:desktop:portable`). Для Android — нативний Gradle-проєкт (`apps/android`: Kotlin, Jetpack Compose, Material 3, MVVM, Retrofit, Room, DataStore). Фіктивних збірок не створено.
 
 ---
 
@@ -180,14 +180,14 @@ Web-версія — основна. Для Windows можна використ�
 | Платформа | Статус у 1.0.0 |
 |---|---|
 | Web (сучасні браузери) | Готова — `npm run dev` або деплой `apps/web/dist` + API |
-| Windows 10 / 11 | EXE (Setups & Portable) збираються CI workflow тільки за наявності Tauri-проєкту |
-| Android | APK та AAB збираються CI workflow тільки за наявності Android/Gradle-проєкту |
+| Windows 10 / 11 | EXE (NSIS installer + portable) збираються CI workflow через Electron (`apps/desktop`) |
+| Android | APK та AAB збираються CI workflow через Gradle-проєкт (`apps/android`) |
 
 ### Встановлення Windows
-Після публікації релізу завантажте `NoInfoAssistant-Setup-1.0.0.exe` (або portable версію) з GitHub Releases і запустіть установник. Наразі бінарні файли не створені: у локальному середовищі немає Rust/Tauri Toolchain.
+Після публікації релізу завантажте `NoInfoAssistant-Setup-1.0.0.exe` (або portable версію) з GitHub Releases і запустіть установник. Бінарні файли генеруються реальним CI-білдом Electron; у локальному середовищі вони не створюються (потрібен Windows runner з electron-builder).
 
 ### Встановлення Android
-Після публікації релізу завантажте `NoInfoAssistant-1.0.0.apk` і встановіть на пристрій (дозвольте встановлення з невідомих джерел). `NoInfoAssistant-1.0.0.aab` призначений для публікації в **Google Play**. Наразі APK/AAB не створені: немає JDK та Android SDK.
+Після публікації релізу завантажте `NoInfoAssistant-1.0.0.apk` і встановіть на пристрій (дозвольте встановлення з невідомих джерел). `NoInfoAssistant-1.0.0.aab` призначений для публікації в **Google Play**. APK/AAB збираються CI workflow через Gradle (`apps/android`); локально вони не створюються (потрібен JDK + Android SDK).
 
 ### Скріншоти
 Скріншоти будуть додані після реального захоплення зібраного релізу — цей документ не містить вигаданих зображень.

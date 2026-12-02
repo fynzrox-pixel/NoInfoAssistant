@@ -19,10 +19,16 @@
     "db:push": "npm run db:push -w @noinfo/server",
     "db:generate": "npm run db:generate -w @noinfo/server",
     "typecheck": "npm run typecheck -w @noinfo/server && npm run typecheck -w @noinfo/web",
-    "start": "npm run start -w @noinfo/server"
+    "start": "npm run start -w @noinfo/server",
+    "build:desktop": "npm run build -w @noinfo/desktop",
+    "build:desktop:installer": "npm run build -w @noinfo/desktop",
+    "build:desktop:portable": "npm run build -w @noinfo/desktop"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "electron": "^35.7.5",
+    "electron-builder": "^25.1.8",
+    "sharp": "^0.33.5",
     "typescript": "^5.7.3"
   },
   "engines": {

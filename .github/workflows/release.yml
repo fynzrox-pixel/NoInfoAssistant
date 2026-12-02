@@ -19,7 +19,7 @@ env:
 
 jobs:
   verify:
-    name: Typecheck, tests and web build
+    name: Verify (typecheck, tests, build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,18 +27,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Generate Prisma client
-        run: npm run db:generate
-      - name: TypeScript typecheck
-        run: npm run typecheck
-      - name: Unit and integration tests
-        run: npm test
-      - name: Production web and server build
-        run: npm run build
-      - name: Verify build outputs
-        run: |
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: |
           test -f apps/web/dist/index.html
           test -f apps/server/dist/index.js
           echo "Build outputs verified"
@@ -48,8 +42,8 @@ jobs:
           path: apps/web/dist
           if-no-files-found: error
 
-  windows-installer:
-    name: Windows installer (EXE)
+  windows-desktop:
+    name: Windows desktop build (Electron)
     needs: verify
     runs-on: windows-latest
     steps:
@@ -58,56 +52,31 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install dependencies
-        run: npm ci
-      - name: Verify desktop project exists
+      - run: npm ci
+      - run: npm run build
+      - name: Build Windows installers (NSIS + portable)
+        working-directory: apps/desktop
+        run: npx electron-builder --publish never --win nsis portable
+      - name: Verify Windows artifacts
+        shell: pwsh
         run: |
-          if (-not (Test-Path apps/desktop/src-tauri/tauri.conf.json)) {
-            throw "Desktop (Tauri) project is missing: apps/desktop/src-tauri. No placeholder installer will be produced."
-          }
-      - name: Build Windows installer
-        run: npm run build:desktop:installer
-      - name: Verify installer
-        run: |
-          $f = Get-ChildItem -Recurse -Filter "NoInfoAssistant-Setup-*.exe" | Select-Object -First 1
-          if (-not $f -or $f.Length -eq 0) { throw "Installer build produced no valid EXE" }
-          Copy-Item $f.FullName "NoInfoAssistant-Setup-1.0.0.exe"
+          $releaseDir = Join-Path $PWD 'release'
+          if (-not (Test-Path $releaseDir)) { throw "electron-builder output directory not found: $releaseDir" }
+          $setup = Get-ChildItem -Path $releaseDir -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*Setup*' } | Select-Object -First 1
+          $portable = Get-ChildItem -Path $releaseDir -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*Setup*' } | Select-Object -First 1
+          if (-not $setup -or $setup.Length -eq 0) { throw "Windows installer build produced no valid EXE" }
+          if (-not $portable -or $portable.Length -eq 0) { throw "Windows portable build produced no valid EXE" }
+          Copy-Item $setup.FullName 'NoInfoAssistant-Setup-1.0.0.exe'
+          Copy-Item $portable.FullName 'NoInfoAssistant-Portable-1.0.0.exe'
+          if ((Get-Item 'NoInfoAssistant-Setup-1.0.0.exe').Length -eq 0) { throw "Empty installer artifact" }
+          if ((Get-Item 'NoInfoAssistant-Portable-1.0.0.exe').Length -eq 0) { throw "Empty portable artifact" }
+          Write-Output "Built: NoInfoAssistant-Setup-1.0.0.exe / NoInfoAssistant-Portable-1.0.0.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-installer
-          path: NoInfoAssistant-Setup-1.0.0.exe
-          if-no-files-found: error
-
-  windows-portable:
-    name: Windows portable (EXE)
-    needs: verify
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install dependencies
-        run: npm ci
-      - name: Verify desktop project exists
-        run: |
-          if (-not (Test-Path apps/desktop/src-tauri/tauri.conf.json)) {
-            throw "Desktop (Tauri) project is missing. No placeholder portable EXE will be produced."
-          }
-      - name: Build Windows portable executable
-        run: npm run build:desktop:portable
-      - name: Verify portable EXE
-        run: |
-          $f = Get-ChildItem -Recurse -Filter "NoInfoAssistant-Portable-*.exe" | Select-Object -First 1
-          if (-not $f -or $f.Length -eq 0) { throw "Portable build produced no valid EXE" }
-          Copy-Item $f.FullName "NoInfoAssistant-Portable-1.0.0.exe"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-portable
-          path: NoInfoAssistant-Portable-1.0.0.exe
+          name: windows-desktop
+          path: |
+            NoInfoAssistant-Setup-1.0.0.exe
+            NoInfoAssistant-Portable-1.0.0.exe
           if-no-files-found: error
 
   android-apk:
@@ -116,24 +85,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install dependencies
-        run: npm ci
-      - name: Verify Android project exists
-        run: test -f apps/android/gradlew || { echo "Android project is missing. No placeholder APK will be produced."; exit 1; }
+      - uses: android-actions/setup-android@v3
+        with:
+          android-version: '34'
+          build-tools: '34.0.0'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
       - name: Build release APK
         working-directory: apps/android
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        run: gradle assembleRelease --no-daemon
       - name: Verify APK
         run: |
-          F=$(find apps/android -name '*.apk' -size +0c | head -n 1)
+          F=$(find . -name '*.apk' -size +0c | head -n 1)
           test -n "$F" || { echo "APK build produced no valid file"; exit 1; }
           cp "$F" NoInfoAssistant-1.0.0.apk
       - uses: actions/upload-artifact@v4
@@ -148,24 +116,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install dependencies
-        run: npm ci
-      - name: Verify Android project exists
-        run: test -f apps/android/gradlew || { echo "Android project is missing. No placeholder AAB will be produced."; exit 1; }
+      - uses: android-actions/setup-android@v3
+        with:
+          android-version: '34'
+          build-tools: '34.0.0'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
       - name: Build release App Bundle
         working-directory: apps/android
-        run: chmod +x gradlew && ./gradlew bundleRelease
+        run: gradle bundleRelease --no-daemon
       - name: Verify AAB
         run: |
-          F=$(find apps/android -name '*.aab' -size +0c | head -n 1)
+          F=$(find . -name '*.aab' -size +0c | head -n 1)
           test -n "$F" || { echo "AAB build produced no valid file"; exit 1; }
           cp "$F" NoInfoAssistant-1.0.0.aab
       - uses: actions/upload-artifact@v4
@@ -176,7 +143,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [verify, windows-installer, windows-portable, android-apk, android-aab]
+    needs: [verify, windows-desktop, android-apk, android-aab]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

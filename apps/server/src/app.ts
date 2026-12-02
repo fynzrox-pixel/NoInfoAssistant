@@ -3,6 +3,9 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import fs from 'node:fs';
+import path from 'node:path';
 import { env } from './config/env';
 import { AppError } from './lib/errors';
 import { authMiddleware } from './modules/auth/auth.middleware';
@@ -64,6 +67,20 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     registerSettingsRoutes, registerAdminRoutes,
   ];
   for (const register of modules) await register(app);
+
+  if (env.serveWeb && env.webDist) {
+    const webDistPath = path.isAbsolute(env.webDist) ? env.webDist : path.resolve(process.cwd(), env.webDist);
+    await app.register(fastifyStatic, { root: webDistPath, prefix: '/' });
+    app.setNotFoundHandler(async (req, reply) => {
+      if (req.method === 'GET') {
+        const indexPath = path.join(webDistPath, 'index.html');
+        if (fs.existsSync(indexPath)) {
+          return reply.type('text/html; charset=utf-8').send(fs.readFileSync(indexPath, 'utf8'));
+        }
+      }
+      return reply.code(404).send({ error: 'Not found', code: 'NOT_FOUND' });
+    });
+  }
 
   await app.ready();
   return app;

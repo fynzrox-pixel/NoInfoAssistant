@@ -56,6 +56,8 @@ export const env = {
   port: Number(process.env.PORT ?? 3001),
   host: process.env.HOST ?? '0.0.0.0',
   apiPrefix: process.env.API_PREFIX ?? '/api',
+  serveWeb: process.env.SERVE_WEB === 'true',
+  webDist: process.env.WEB_DIST ?? '',
   databaseUrl: required('DATABASE_URL', 'file:./dev.db'),
   jwtSecret: bytes32(process.env.JWT_SECRET, 'JWT_SECRET'),
   encryptionKey: bytes32(process.env.ENCRYPTION_KEY, 'ENCRYPTION_KEY'),

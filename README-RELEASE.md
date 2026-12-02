@@ -27,7 +27,7 @@ No fake AI responses, fabricated sources or placeholder image generation are inc
 | Windows 10/11 | Installer and portable EXE are produced only by a successful `release.yml` CI run |
 | Android | APK and AAB are produced only by a successful `release.yml` CI run |
 
-Binary artifacts are **not** generated locally when the required toolchains (Tauri/Rust or JDK + Android SDK) are absent. No placeholder files are published.
+Binary artifacts are **not** generated locally when the required toolchains (Electron + electron-builder, or JDK + Android SDK) are absent. No placeholder files are published.
 
 ## Installation
 

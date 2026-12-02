@@ -13,14 +13,14 @@
 | GitHub CLI (`gh`) | **Не встановлено** |
 | GH_TOKEN / GITHUB_TOKEN | **Не встановлено** |
 | Публічний репозиторій `NoInfoAssistant` | Не знайдено (`fynzrox-pixel/NoInfoAssistant` і `NoInfoTeam/NoInfoAssistant` → 404) |
-| Toolchain для Windows EXE | Rust/Tauri відсутній |
+| Toolchain для Windows EXE | Electron + electron-builder (відсутні на локальному Windows-хості; збірка — у GitHub Actions `windows-latest`) |
 | Toolchain для Android | JDK / Android SDK відсутні |
 
 **Реліз на GitHub НЕ створено. Жоден файл НЕ завантажено. Публікація не виконувалась.**
 
 ## Чому не створено бінарні файли
 
-У вимогах прямо зазначено: не створювати фіктивні установники. У локальному середовищі немає Rust/Tauri та JDK/Android SDK, тому чесно **не створено** `NoInfoAssistant-Setup-1.0.0.exe`, `NoInfoAssistant-Portable-1.0.0.exe`, `NoInfoAssistant-1.0.0.apk`, `NoInfoAssistant-1.0.0.aab`.
+У вимогах прямо зазначено: не створювати фіктивні установники. У локальному середовищі немає Rust/Tauri та JDK/Android SDK, тому чесно **не створено** `NoInfoAssistant-Setup-1.0.0.exe`, `NoInfoAssistant-Portable-1.0.0.exe`, `NoInfoAssistant-1.0.0.apk`, `NoInfoAssistant-1.0.0.aab`. Ці артефакти генеруються реальними CI-джобами (`.github/workflows/release.yml`).
 
 Скрипт `scripts/generate-checksums.mjs` перевірено: за відсутності реальних артефактів він **падає з помилкою** і не пише `checksums.txt`. Жодних підроблених checksum-файлів немає.
 
@@ -42,7 +42,7 @@
    ```
 2. **Доступ.** Надайте GitHub Token із правами `repo` / `contents: write`, або встановіть GitHub CLI (`winget install --id GitHub.cli`) і виконайте `gh auth login`. **Не публікуйте токен у коді.**
 3. **Бінарні збірки (для EXE/APK/AAB).** Потрібні або:
-   - реальні проєкти `apps/desktop/src-tauri` (Tauri) та `apps/android/gradlew` (Capacitor/Gradle) — workflow вже перевіряє їх наявність і не створить заглушку; або
+   - реальні проєкти `apps/desktop` (Electron + electron-builder) та `apps/android` (Gradle) — workflow вже перевіряє їх наявність і не створить заглушку; або
    - вирішення запустити реліз лише з веб-артефактами (тоді бінарні файли з опису прибираються).
 4. **Публікація.** Після виконання 1–3 запустіть workflow через тег `v1.0.0` або `workflow_dispatch`. Реліз створиться тільки після успішних тестів і збірок. Альтернативно — скористайтесь `scripts/publish-release.ps1` з реальними артефактами.
 
