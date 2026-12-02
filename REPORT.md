@@ -88,11 +88,24 @@ npm test
 `Test Files 3 passed (3) | Tests 32 passed (32)` — server; `Test Files 1 passed | Tests 2 passed` — web; `typecheck` — 0 помилок; `build` — success; E2E браузер — success, 0 console errors.
 
 ## 15. Фінальний статус релізу v1.0.0
-- Git tag: `v1.0.0` → commit `e552fc3b125661e5cc40bfa7ba70f1789b898e12` (`Add Electron desktop shell, native Android client and Electron release pipeline`).
-- GitHub Release: **не створено** (блокери: відсутність GitHub remote/token, відсутність GitHub CLI).
-- Windows: Electron-проєкт готовий (`apps/desktop`), CI-джоба `windows-desktop` готова до збірки NSIS + portable EXE.
-- Android: Gradle-проєкт готовий (`apps/android`), CI-джоби `android-apk` / `android-aab` готові до збірки.
-- Реальні артефакти, SHA-256 checksums, публікація релізу — після успішного запуску `.github/workflows/release.yml` на тег `v1.0.0`.
+- Git commit: `503a724942a79f170c8d05fe2135185a8ede12de`.
+- Git tag: `v1.0.0` — annotated tag object `8916d371d4293788882ecc8034a74774f4a1b109` → commit `503a724`.
+- GitHub Actions run: `46983732091` — https://github.com/fynzrox-pixel/NoInfoAssistant/actions/runs/46983732091
+  - Verify (typecheck, tests, build) — success
+  - Windows desktop build (Electron) — success
+  - Android APK — success
+  - Android App Bundle (Google Play) — success
+  - Publish GitHub Release — success
+- GitHub Release: **опубліковано** — https://github.com/fynzrox-pixel/NoInfoAssistant/releases/tag/v1.0.0
+  (release id `466975093`, `draft=false`, `prerelease=false`, published `2026-12-02T22:23:48Z`).
+- Реальні артефакти (ненульові; SHA-256 збігається з `checksums.txt` і з digest GitHub API):
+  - `NoInfoAssistant-Setup-1.0.0.exe` — 85 774 047 B — `d13746584be9b49c14e3021023173aaee79ed1c32dfca5e7a6c8e3b0c9dfb535`
+  - `NoInfoAssistant-Portable-1.0.0.exe` — 85 589 108 B — `08316f5c8cded0412cae2d769985cacebfbbdbec8c556e5913af54b6c26e9e82`
+  - `NoInfoAssistant-1.0.0.apk` — 25 842 311 B — `5a76d5e769bd373df0d33b7821ecb26cd2880d27a589602a34ce2ba1c4089196`
+  - `NoInfoAssistant-1.0.0.aab` — 9 548 457 B — `1b21458f0962dd0970fd698c0404a186f7575f7a85b1292097f53a0ce32533ef`
+- Android APK/AAB зібрані без signing secrets → **unsigned**; для Google Play потрібен власний keystore (задокументовано в release notes).
+- Windows EXE не code-signed → можливе попередження SmartScreen.
+- Ключове CI-виправлення: electron-builder у npm workspaces запускав `npm install --production` у `apps/desktop` і видаляв hoisted `app-builder-bin` (`app-builder.exe ENOENT`); виправлено `npmRebuild: false` (нативних залежностей немає) + явний `electronVersion: 35.7.5`.
 
 ### Статус функцій
 **Повністю працюють:** авторизація/сесії/ролі, чат зі стрімінгом (після підключення моделі), Markdown/код, історія/експорт, пам'ять, файли з текстом, 12 інструментів, агенти, проєкти, плани/ліміти, сповіщення, налаштування, профіль, адмін-панель, голос через браузер, адаптивний UI.
